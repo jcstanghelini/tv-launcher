@@ -289,6 +289,10 @@ public final class I18n {
         add("Live News", "लाइव समाचार", "Noticias en Vivo", "Actualités en Direct", "Live-Nachrichten", "Notizie in Diretta", "Новости в прямом эфире", "Notícias em Direto", "الأخبار المباشرة", "ライブニュース", "实时新闻");
         add("Top Movies & Series", "शीर्ष फ़िल्में और सीरीज़", "Mejores Películas y Series", "Meilleurs Films et Séries", "Top-Filme & Serien", "Migliori Film e Serie", "Лучшие фильмы и сериалы", "Melhores Filmes e Séries", "أفضل الأفلام والمسلسلات", "トップ映画＆シリーズ", "高分电影与剧集");
         add("Most Watched", "सबसे ज़्यादा देखे गए", "Más vistos", "Les plus regardés", "Meistgesehen", "Più visti", "Самое популярное", "Mais vistos", "الأكثر مشاهدة", "人気コンテンツ", "热门观看");
+        // Casa TV fork: strings that showed up in English on the home screen.
+        add("Today", "आज", "Hoy", "Aujourd'hui", "Heute", "Oggi", "Сегодня", "Hoje", "اليوم", "今日", "今天");
+        add("Tomorrow", "कल", "Mañana", "Demain", "Morgen", "Domani", "Завтра", "Amanhã", "غدًا", "明日", "明天");
+        add("Loading matches…", "मैच लोड हो रहे हैं…", "Cargando partidos…", "Chargement des matchs…", "Spiele werden geladen…", "Caricamento partite…", "Загрузка матчей…", "A carregar jogos…", "جارٍ تحميل المباريات…", "試合を読み込み中…", "正在加载比赛…");
         add("Loading titles…", "शीर्षक लोड हो रहे हैं…", "Cargando títulos…", "Chargement des titres…", "Titel werden geladen…", "Caricamento titoli…", "Загрузка контента…", "A carregar títulos…", "جارٍ تحميل العناوين…", "タイトルを読み込み中…", "正在加载内容…");
         add("Most Watched countries", "सबसे ज़्यादा देखे गए देश", "Países de Más vistos", "Pays des plus regardés", "Meistgesehen-Länder", "Paesi Più visti", "Страны популярного", "Países de Mais vistos", "بلدان الأكثر مشاهدة", "人気コンテンツの国", "热门观看国家/地区");
         add("Live News country", "लाइव समाचार देश", "País de Noticias en Vivo", "Pays des Actualités en Direct", "Land der Live-Nachrichten", "Paese Notizie in Diretta", "Страна новостей в прямом эфире", "País de Notícias em Direto", "بلد الأخبار المباشرة", "ライブニュースの国", "实时新闻国家/地区");

@@ -1116,6 +1116,26 @@ public final class HomeDashboard {
         return "dates=" + start + "-" + end + "&limit=100";
     }
 
+    /**
+     * Casa TV fork: ESPN started rejecting the "dates=A-B" range on the scoreboard (HTTP 400), which left the
+     * widget stuck on "Loading matches". Try the range once; after a failure use the plain scoreboard
+     * (current matchday) for the rest of the session.
+     */
+    private static volatile boolean sEspnRangeBroken;
+
+    static String espnScoreboard(String league, String dateRange) throws Exception {
+        String base = "https://site.api.espn.com/apis/site/v2/sports/soccer/" + league + "/scoreboard";
+        if (!sEspnRangeBroken) {
+            try {
+                String json = httpGet(base + "?" + dateRange);
+                if (json != null && json.contains("\"events\"")) return json;
+            } catch (Throwable t) {
+                sEspnRangeBroken = true;
+            }
+        }
+        return httpGet(base + "?limit=100");
+    }
+
     public static void fetchFootballMatches(final Context c, final boolean force, final FootballCallback cb) {
         final SharedPreferences sp = prefs(c);
         long now = System.currentTimeMillis();
@@ -1142,17 +1162,14 @@ public final class HomeDashboard {
                     String[] codes = {
                         "all", "arg.1", "arg.copa", "arg.2",
                         "conmebol.libertadores", "conmebol.sudamericana",
-                        "uefa.champions", "uefa.europa", "uefa.europa.conf", "uefa.nations",
-                        "fifa.world", "eng.1", "eng.fa", "esp.1", "esp.copa_del_rey",
-                        "tur.1", "tur.cup", "ita.1", "ger.1", "fra.1",
-                        "aze.1", "ned.1", "por.1", "ksa.1"
+                        "uefa.champions", "uefa.europa", "uefa.europa.conf",
+                        "fifa.world", "eng.1", "esp.1", "ita.1", "ger.1", "fra.1",
+                        "ned.1", "por.1"
                     };
                     String firstRaw = null;
                     for (String code : codes) {
                         try {
-                            String url = "https://site.api.espn.com/apis/site/v2/sports/soccer/"
-                                    + code + "/scoreboard?" + dateRange;
-                            String json = httpGet(url);
+                            String json = espnScoreboard(code, dateRange);
                             if (firstRaw == null && json != null && json.contains("\"events\"")) {
                                 firstRaw = json;
                             }
@@ -1178,9 +1195,7 @@ public final class HomeDashboard {
                                 .apply();
                     }
                 } else {
-                    String url = "https://site.api.espn.com/apis/site/v2/sports/soccer/"
-                            + league + "/scoreboard?" + dateRange;
-                    String json = httpGet(url);
+                    String json = espnScoreboard(league, dateRange);
                     all.addAll(parseEspnEvents(c, json, league));
                     sp.edit()
                             .putString(KEY_FOOTBALL_CACHE_JSON, json)
