@@ -528,6 +528,7 @@ public final class Familia {
                     } catch (Throwable ignored) {}
                 }
                 if (all.isEmpty()) continue; // keep the previous state when offline
+                fillMissingScores(c, t[1], all);
                 Collections.sort(all, (a, b) -> Long.compare(a.startEpochMs, b.startEpochMs));
                 TeamState st = new TeamState();
                 long now = System.currentTimeMillis();
@@ -548,10 +549,46 @@ public final class Familia {
         });
     }
 
+    /**
+     * Team schedules of some leagues (Primera Nacional) only carry a link instead of the score. The
+     * league scoreboard for that day has it as plain text, so look the last few finished games up there.
+     */
+    private static void fillMissingScores(Context c, String league, List<HomeDashboard.MatchItem> all) {
+        long now = System.currentTimeMillis();
+        int looked = 0;
+        SimpleDateFormat day = new SimpleDateFormat("yyyyMMdd", Locale.US);
+        day.setTimeZone(TimeZone.getTimeZone("UTC"));
+        Map<String, List<HomeDashboard.MatchItem>> cache = new HashMap<String, List<HomeDashboard.MatchItem>>();
+        for (int i = all.size() - 1; i >= 0 && looked < 4; i--) {
+            HomeDashboard.MatchItem m = all.get(i);
+            if (m.startEpochMs > now || !("?".equals(m.homeScore) || "?".equals(m.awayScore))) continue;
+            looked++;
+            String d = day.format(new Date(m.startEpochMs));
+            try {
+                List<HomeDashboard.MatchItem> board = cache.get(d);
+                if (board == null) {
+                    board = HomeDashboard.parseEspnEvents(c, HomeDashboard.httpGet(
+                            "https://site.api.espn.com/apis/site/v2/sports/soccer/" + league + "/scoreboard?dates=" + d), league);
+                    cache.put(d, board);
+                }
+                for (HomeDashboard.MatchItem b : board) {
+                    if (!m.id.isEmpty() && m.id.equals(b.id)) {
+                        m.homeScore = b.homeScore;
+                        m.awayScore = b.awayScore;
+                        if (b.isFinished) m.isFinished = true;
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+    }
+
     static String fixtureLine(HomeDashboard.MatchItem m) {
         String teams = m.homeTeam.trim() + " vs " + m.awayTeam.trim();
         if (m.isLive) return "🔴 " + m.homeTeam.trim() + " " + m.homeScore + "-" + m.awayScore + " " + m.awayTeam.trim() + " · " + m.statusText;
-        if (m.isFinished) return m.homeTeam.trim() + " " + m.homeScore + "-" + m.awayScore + " " + m.awayTeam.trim();
+        if (m.isFinished) {
+            if ("?".equals(m.homeScore) || "?".equals(m.awayScore)) return teams + " · " + whenLabel(matchEv(m));
+            return m.homeTeam.trim() + " " + m.homeScore + "-" + m.awayScore + " " + m.awayTeam.trim();
+        }
         return teams + " · " + whenLabel(matchEv(m));
     }
 
@@ -653,8 +690,6 @@ public final class Familia {
         final TextView[] rows = new TextView[TEAMS.length];
         for (int i = 0; i < rows.length; i++) {
             rows[i] = line(host, 10f, Color.WHITE, i == 0);
-            rows[i].setSingleLine(false);
-            rows[i].setMaxLines(2);
             col.addView(rows[i], topMargin(host, i == 0 ? 5 : 4));
         }
         final Runnable bind = () -> {

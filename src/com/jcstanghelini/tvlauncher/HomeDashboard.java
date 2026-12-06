@@ -1234,6 +1234,27 @@ public final class HomeDashboard {
                 .replace('ş', 's').replace('ç', 'c').replace('ö', 'o').replace('ü', 'u');
     }
 
+    /**
+     * Casa TV fork: scoreboard endpoints give the score as a plain string, team schedule endpoints as an
+     * object ({"value":2,"displayValue":"2"}) or, for some leagues, an unresolved {"$ref": …} link.
+     */
+    static String espnScore(Object raw) {
+        if (raw instanceof JSONObject) {
+            JSONObject o = (JSONObject) raw;
+            String dv = o.optString("displayValue", "");
+            if (!dv.isEmpty()) return dv;
+            if (o.has("value")) {
+                double v = o.optDouble("value", Double.NaN);
+                if (!Double.isNaN(v)) return String.valueOf((long) v);
+            }
+            return "?";
+        }
+        if (raw == null || raw == JSONObject.NULL) return "0";
+        String s = String.valueOf(raw).trim();
+        if (s.startsWith("{") || s.contains("$ref")) return "?";
+        return s;
+    }
+
     static List<MatchItem> parseEspnEvents(Context c, String rawJson, String fallbackLeague) {
         List<MatchItem> out = new ArrayList<MatchItem>();
         try {
@@ -1283,7 +1304,7 @@ public final class HomeDashboard {
                             }
                         }
                     }
-                    String score = teamEntry.optString("score", "0");
+                    String score = espnScore(teamEntry.opt("score"));
                     if ("home".equalsIgnoreCase(homeAway)) {
                         item.homeTeam = tName;
                         item.homeLogo = tLogo;
