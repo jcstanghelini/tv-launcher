@@ -217,6 +217,14 @@ public final class AppUpdater {
     }
 
     public static File getUpdatesFolder(Context c) {
+        // Casa TV fork: download into the app's own cache. Shared Download/ is not reliably writable on
+        // Android 11+ TVs ("Update download failed"), and the PackageInstaller session streams the file
+        // itself, so it never needs to be public. Only the ADB install path needs a shell-readable file.
+        if (LocalAdb.getAdbMode(c) != LocalAdb.ADB_MODE_PERSISTENT) {
+            File own = new File(c.getCacheDir(), "tvOSLauncherUpdates");
+            if (!own.exists()) own.mkdirs();
+            return own;
+        }
         File primary = new File("/storage/emulated/0/Download/tvOSLauncherUpdates");
         try {
             if (!primary.exists()) primary.mkdirs();
@@ -804,9 +812,11 @@ public final class AppUpdater {
             } catch (Throwable t) {
                 downloading = false;
                 if (onUiRefresh != null) MAIN.post(onUiRefresh);
+                final String why = t.getClass().getSimpleName() + (t.getMessage() != null ? ": " + t.getMessage() : "");
+                android.util.Log.w("CasaTV", "update download failed", t);
                 MAIN.post(() -> Toast.makeText(appCtx,
-                        I18n.s(appCtx, "Update download failed.", "Güncelleme indirilemedi."),
-                        Toast.LENGTH_SHORT).show());
+                        I18n.s(appCtx, "Update download failed.", "Güncelleme indirilemedi.") + "\n" + why,
+                        Toast.LENGTH_LONG).show());
             } finally {
                 if (conn != null) conn.disconnect();
             }
